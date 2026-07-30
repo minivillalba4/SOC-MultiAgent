@@ -13,7 +13,7 @@ class ioc(BaseModel):
 class AnalisisAlerta(BaseModel):
     alertas:list[ioc]=Field(description="Un elemento por cada IOC extraido de la alerta y analizado con virus_total_checker. Si un IOC no se pudo consultar, no lo incluyas aqui y menciona el fallo en la justificacion")
     clasificacion_alerta:Literal["Falso Positivo","Verdadero Positivo"]=Field(description="Veredicto del triaje. Marca 'Verdadero Positivo' si hay evidencia real de amenaza en los resultados de las herramientas. Ante evidencia contradictoria, prima la deteccion")
-    severidad:Literal["baja","media","alta","crítica"]=Field(description="Severidad de la alerta segun el numero de detecciones maliciosas, el tipo de amenaza y su capacidad de propagacion. Si la clasificacion es 'Falso Positivo', usa 'baja'")
+    severidad:Literal["baja","media","alta","critica"]=Field(description="Severidad de la alerta segun el numero de detecciones maliciosas, el tipo de amenaza y su capacidad de propagacion. Si la clasificacion es 'Falso Positivo', usa 'baja'")
     justificacion:list[str]=Field(description="""Enumera los motivos que han hecho que esta alerta sea clasificada como falso positivo o verdadero positivo, teniendo el tipo de severidad que tiene,
     adjuntando las referencias de VirusTotal y de Tavily que te han llevado a ese razonamiento""")
 

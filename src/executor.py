@@ -7,8 +7,13 @@ class State (TypedDict):
     peticion:str
     tipo_peticion:Literal['ip', 'url', 'hash']
     clasificacion_alerta:Literal["Falso Positivo","Verdadero Positivo"]
-    severidad_alerta:Literal["baja","media","alta","crítica"]
+    # Sin tilde: el valor real lo produce AnalisisAlerta.severidad en schema.py
+    severidad_alerta:Literal["baja","media","alta","critica"]
     justificacion_clasificacion:list[str]
+    # Mensajes crudos del agente de triaje. Sin esto el estado devuelto por
+    # invoke() no dice que herramientas se usaron, porque el nodo se queda solo
+    # con structured_response. Lo consumen las evals (evals/grabar.py).
+    mensajes_triaje:list
     medidas_cp:str
     medidas_lp:str
     justificacion_medidas_correctivas:list[str]
@@ -29,7 +34,8 @@ def primer_analisis_virus_total(state:State):
     return {
         "clasificacion_alerta":objeto_pydantic.clasificacion_alerta,
         "severidad_alerta":objeto_pydantic.severidad,
-        "justificacion_clasificacion":objeto_pydantic.justificacion
+        "justificacion_clasificacion":objeto_pydantic.justificacion,
+        "mensajes_triaje":resultado["messages"]
 
     }
 

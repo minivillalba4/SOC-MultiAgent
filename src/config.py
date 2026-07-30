@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -13,8 +14,6 @@ class Settings(BaseSettings):
     email_sender: str = Field(..., alias="SOC_EMAIL_SENDER")
 
 
-    modo_eval: bool = Field(False, alias="SOC_MODO_EVAL")
-
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
@@ -26,14 +25,12 @@ settings=get_settings()
 
 
 
-WEBHOOK_PORT=8000
-DASHBOARD_PORT=8501
-
 llm=ChatGoogleGenerativeAI(
     model="gemini-2.5-flash",
     temperature=0,
     google_api_key=settings.gemini_api_key)
 
+RAIZ = Path(__file__).resolve().parent.parent
 
 
 
