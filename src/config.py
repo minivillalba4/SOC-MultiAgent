@@ -12,9 +12,12 @@ class Settings(BaseSettings):
     gmail_token: str = Field(..., alias="GMAIL_TOKEN")
     receptor_email: str = Field(..., alias="SOC_RECEPTOR_EMAIL")
     email_sender: str = Field(..., alias="SOC_EMAIL_SENDER")
+    soc_cache_mode: str = Field("replay", alias="SOC_CACHE_MODE")
 
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parent.parent/".env", 
+                                      extra="ignore")
+
 
 
 @lru_cache(maxsize=1)
@@ -24,13 +27,13 @@ def get_settings():
 settings=get_settings()
 
 
-
 llm=ChatGoogleGenerativeAI(
     model="gemini-2.5-flash",
     temperature=0,
     google_api_key=settings.gemini_api_key)
 
 RAIZ = Path(__file__).resolve().parent.parent
+
 
 
 

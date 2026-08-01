@@ -10,16 +10,14 @@ from langchain_google_community.gmail.utils import (
 from datetime import datetime
 from config import settings
 
-# TavilySearch lee la key de la variable de entorno; el .env lo carga pydantic-settings
-# en 'settings', pero no lo exporta al entorno del proceso.
-os.environ.setdefault("TAVILY_API_KEY", settings.tavily_api_key)
+
 
 search_tool=TavilySearch(
-    max_results=3
+    max_results=3,
+    tavily_api_key=settings.tavily_api_key
 )
 
-# Ojo: 'client_sercret_file' esta asi escrito en langchain_google_community. No es un typo
-# nuestro, es el nombre real del parametro en la libreria.
+
 creds=get_gmail_credentials(
     token_file=settings.gmail_token,
     client_sercret_file=settings.google_credentials,
@@ -41,7 +39,7 @@ def virus_total_checker(request:str,
     Args:
         request: url,ip o hash a analizar ("https://www.google.com/")
         request_type: Tipo de request ("url" , "ip" , "hash"...)
-    
+
     Returns:
         Resultado del analisis de VirusTotal
     """
@@ -51,7 +49,7 @@ def virus_total_checker(request:str,
                 url_id=vt.url_id(request)
                 analysis=client.get_object(f"/urls/{url_id}")
             elif request_type=="ip":
-                analysis=client.get_object(f"/ip-addresses/{request}")
+                analysis=client.get_object(f"/ip_addresses/{request}")
             elif request_type=="hash":
                 analysis=client.get_object(f"/files/{request}")
             else:
