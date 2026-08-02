@@ -6,3 +6,6 @@ venv/
 .venv/
 .deepeval/
 .deepeval-cache.json
+.json
+.vscode
+.deepeval

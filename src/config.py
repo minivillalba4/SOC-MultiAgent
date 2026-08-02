@@ -10,9 +10,8 @@ class Settings(BaseSettings):
     virus_total_api_key: str = Field(..., alias="VIRUS_TOTAL_API_KEY")
     google_credentials: str = Field(..., alias="GOOGLE_APPLICATION_CREDENTIALS")
     gmail_token: str = Field(..., alias="GMAIL_TOKEN")
-    receptor_email: str = Field(..., alias="SOC_RECEPTOR_EMAIL")
+    recipient_email: str = Field(..., alias="SOC_RECIPIENT_EMAIL")
     email_sender: str = Field(..., alias="SOC_EMAIL_SENDER")
-    soc_cache_mode: str = Field("replay", alias="SOC_CACHE_MODE")
 
 
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parent.parent/".env", 
@@ -32,7 +31,7 @@ llm=ChatGoogleGenerativeAI(
     temperature=0,
     google_api_key=settings.gemini_api_key)
 
-RAIZ = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 
 
 

@@ -1,106 +1,97 @@
 from typing import TypedDict
-from agents import analizador_alertas,analizador_amenazas
+from agents import alert_analyzer,threat_analyzer
 from tools import gmail_tools
 from typing import Literal
 
 class State (TypedDict):
-    peticion:str
-    tipo_peticion:Literal['ip', 'url', 'hash']
-    clasificacion_alerta:Literal["Falso Positivo","Verdadero Positivo"]
-    # Sin tilde: el valor real lo produce AnalisisAlerta.severidad en schema.py
-    severidad_alerta:Literal["baja","media","alta","critica"]
-    justificacion_clasificacion:list[str]
-    # Mensajes crudos del agente de triaje. Sin esto el estado devuelto por
-    # invoke() no dice que herramientas se usaron, porque el nodo se queda solo
-    # con structured_response. Lo consumen las evals (evals/grabar.py).
-    mensajes_triaje:list
-    medidas_cp:str
-    medidas_lp:str
-    justificacion_medidas_correctivas:list[str]
-    cuerpo_email:str
-    email_enviado:bool
+    request:str
+    request_type:Literal['ip', 'url', 'hash']
+    alert_classification:Literal["True Positive","False Positive","True Negative","False Negative"]
+    alert_severity:Literal["low","medium","high","critical"]
+    classification_justification:list[str]
+    triage_messages:list
+    short_term_measures:str
+    long_term_measures:str
+    corrective_measures_justification:list[str]
+    email_body:str
+    email_sent:bool
 
-
-    
-
-
-
-def primer_analisis_virus_total(state:State):
-    resultado=analizador_alertas.invoke({
+def first_virus_total_analysis(state:State):
+    result=alert_analyzer.invoke({
         "messages":[("human",
-                     f"Extrae los Ioc sobre {state["peticion"]}, indicando el {state["tipo_peticion"]} adecuado")]
+                     f"Extract the Iocs about {state["request"]}, indicating the appropriate {state["request_type"]}")]
     })
-    objeto_pydantic=resultado["structured_response"]
+    pydantic_object=result["structured_response"]
     return {
-        "clasificacion_alerta":objeto_pydantic.clasificacion_alerta,
-        "severidad_alerta":objeto_pydantic.severidad,
-        "justificacion_clasificacion":objeto_pydantic.justificacion,
-        "mensajes_triaje":resultado["messages"]
+        "alert_classification":pydantic_object.alert_classification,
+        "alert_severity":pydantic_object.severity,
+        "classification_justification":pydantic_object.justification,
+        "triage_messages":result["messages"]
 
     }
 
-def respuesta_alerta(state:State):
-    resultado=analizador_amenazas.invoke({
+def alert_response(state:State):
+    result=threat_analyzer.invoke({
         "messages":[("human",
-                     f"""En base a la peticion {state["peticion"]} anteriormente detectada como {state["clasificacion_alerta"]}
-                     dedibo a los siguientes motivos {state["justificacion_clasificacion"]},lleva a cabo un plan con medidas aplicables tanto inmediatamente (es decir, a corto plazo),
-                     como a largo plazo, Adjuntando referencias y justificaciones de por que es adecutado llevar a cabo esas acciones tanto a largo como a corto plazo""")]
+                     f"""Based on the request {state["request"]} previously detected as {state["alert_classification"]}
+                     due to the following reasons {state["classification_justification"]},carry out a plan with measures applicable both immediately (that is, in the short term),
+                     and in the long term, Attaching references and justifications of why it is appropriate to carry out those actions both in the long and in the short term""")]
     })
-    objeto_pydantic=resultado["structured_response"]
+    pydantic_object=result["structured_response"]
     return{
-        "medidas_cp":objeto_pydantic.medidas_cp,
-        "medidas_lp":objeto_pydantic.medidas_lp,
-        "justificacion_medidas_correctivas":objeto_pydantic.justificacion
+        "short_term_measures":pydantic_object.short_term_measures,
+        "long_term_measures":pydantic_object.long_term_measures,
+        "corrective_measures_justification":pydantic_object.justification
     }
 
-def notificacion_email(state:State):
-    destinatario="minivillalba4@gmail.com"
-    asunto=f"alerta de seguridad {state["severidad_alerta"]} : {state['clasificacion_alerta']}"
-    cuerpo = f"""
-                Hola,<br>
-                Se ha completado el análisis de la siguiente alerta de seguridad.<br>
-                RESUMEN DE LA ALERTA<br>
-                Indicador analizado : {state['peticion']}<br>
-                Tipo de indicador   : {state['tipo_peticion']}<br>
-                Clasificación       : {state['clasificacion_alerta']}<br>
-                Severidad           : {state['severidad_alerta']}<p> 
+def email_notification(state:State):
+    recipient="minivillalba4@gmail.com"
+    subject=f"security alert {state["alert_severity"]} : {state['alert_classification']}"
+    body = f"""
+                Hello,<br>
+                The analysis of the following security alert has been completed.<br>
+                ALERT SUMMARY<br>
+                Analyzed indicator : {state['request']}<br>
+                Indicator type     : {state['request_type']}<br>
+                Classification     : {state['alert_classification']}<br>
+                Severity           : {state['alert_severity']}<p>
 
-                JUSTIFICACIÓN DE LA CLASIFICACIÓN<br>
-                {"".join(f"- {motivo}<br>" for motivo in state["justificacion_clasificacion"])}<p> 
-
-
-                MEDIDAS CORRECTIVAS PROPUESTAS<br>
-                Medidas a corto plazo:<br>
-                {state['medidas_cp'].replace(chr(10), "<br>")}<br>
-                Medidas a largo plazo:<br>
-                {state['medidas_lp'].replace(chr(10), "<br>")}<br>
+                CLASSIFICATION JUSTIFICATION<br>
+                {"".join(f"- {reason}<br>" for reason in state["classification_justification"])}<p>
 
 
-                Justificación de las medidas:<br>
-                {"".join(f"- {motivo}<br>" for motivo in state["justificacion_medidas_correctivas"])}<p> 
+                PROPOSED CORRECTIVE MEASURES<br>
+                Short-term measures:<br>
+                {state['short_term_measures'].replace(chr(10), "<br>")}<br>
+                Long-term measures:<br>
+                {state['long_term_measures'].replace(chr(10), "<br>")}<br>
 
 
-                OBSERVACIONES<br>
-                Este informe ha sido generado automáticamente por el sistema de análisis de incidentes.<br>
-                Se recomienda revisar las medidas propuestas y proceder según los procedimientos establecidos por el equipo de seguridad.<br>
-                Un saludo,
+                Justification of the measures:<br>
+                {"".join(f"- {reason}<br>" for reason in state["corrective_measures_justification"])}<p>
+
+
+                REMARKS<br>
+                This report has been generated automatically by the incident analysis system.<br>
+                It is recommended to review the proposed measures and proceed according to the procedures established by the security team.<br>
+                Best regards,
                 """
-    enviar = None
+    send = None
     for tool in gmail_tools:
         if tool.name == "send_gmail_message":
-            enviar = tool
+            send = tool
             break
 
-    if enviar is None:
-        return {"email_enviado": False, "error_email": "tool de envío no encontrada"}
+    if send is None:
+        return {"email_sent": False, "email_error": "send tool not found"}
 
     try:
-        enviar.invoke({"to": [destinatario], "subject": asunto, "message": cuerpo})
-        enviado, error = True, ""
+        send.invoke({"to": [recipient], "subject": subject, "message": body})
+        sent, error = True, ""
     except Exception as e:
-        enviado, error = False, str(e)
+        sent, error = False, str(e)
 
     return {
-        "cuerpo_email": cuerpo,
-        "email_enviado": enviado,
+        "email_body": body,
+        "email_sent": sent,
     }

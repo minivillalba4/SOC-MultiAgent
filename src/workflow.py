@@ -2,23 +2,23 @@ from langgraph.graph import StateGraph,START,END
 #from langchain.agents.structured_output import ToolStrategy
 #from langgraph.types import interrupt
 from langgraph.checkpoint.memory import MemorySaver
-from executor import (primer_analisis_virus_total,
-                      respuesta_alerta,notificacion_email,
+from executor import (first_virus_total_analysis,
+                      alert_response,email_notification,
                       State)
 
 
-def crear_grafo(enviar_email: bool = True):
+def create_graph(send_email: bool = True):
     graph = StateGraph(State)
-    graph.add_node("Analisis VirusTotal", primer_analisis_virus_total)
-    graph.add_node("Respuesta Alerta", respuesta_alerta)
-    graph.add_edge(START, "Analisis VirusTotal")
-    graph.add_edge("Analisis VirusTotal", "Respuesta Alerta")
-    if enviar_email:
-        graph.add_node("Envio Email", notificacion_email)
-        graph.add_edge("Respuesta Alerta", "Envio Email")
-        graph.add_edge("Envio Email", END)
+    graph.add_node("VirusTotal Analysis", first_virus_total_analysis)
+    graph.add_node("Alert Response", alert_response)
+    graph.add_edge(START, "VirusTotal Analysis")
+    graph.add_edge("VirusTotal Analysis", "Alert Response")
+    if send_email:
+        graph.add_node("Send Email", email_notification)
+        graph.add_edge("Alert Response", "Send Email")
+        graph.add_edge("Send Email", END)
     else:
-        graph.add_edge("Respuesta Alerta", END)
+        graph.add_edge("Alert Response", END)
     return graph.compile(checkpointer=MemorySaver())
 
-compiled_graph = crear_grafo(enviar_email=True)  
+compiled_graph = create_graph(send_email=True)

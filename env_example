@@ -1,0 +1,12 @@
+GEMINI_API_KEY=""
+OPEN_AI_API_KEY=""
+TAVILY_API_KEY=""
+VIRUS_TOTAL_API_KEY=""
+
+#GMAIL CONFIGURATION
+GOOGLE_APPLICATION_CREDENTIALS="C:\\Users\\isma_\Downloads\\client_secret_63756844703-t95u92jqcq361adqoq135lmildas5hoa.apps.googleusercontent.com.json"
+GMAIL_TOKEN="C:\\Users\\isma_\\Downloads\\soc_multiagent_token.json"
+
+#SOC CONFIG
+SOC_RECIPIENT_EMAIL="minivillalba4@gmail.com"
+SOC_EMAIL_SENDER="minivillalba4@gmail.com"

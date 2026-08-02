@@ -1,34 +1,46 @@
 from typing import Literal
 from pydantic import BaseModel,Field
 
-class PeticionIOC(BaseModel):
-    peticion: str = Field(description="El IOC concreto que se ha analizado, tal y como se envio a VirusTotal (por ejemplo '8.8.8.8', 'https://ejemplo.com' o un hash SHA-256)")
-    tipo_peticion: Literal['ip', 'url', 'hash'] = Field(description="Tipo del IOC analizado: 'ip', 'url' o 'hash'")
+class IOCRequest(BaseModel):
+    request: str = Field(description="The specific IOC that was analyzed, exactly as it was sent to VirusTotal (for example '8.8.8.8', 'https://example.com' or a SHA-256 hash)")
+    request_type: Literal['ip', 'url', 'hash'] = Field(description="Type of the analyzed IOC: 'ip', 'url' or 'hash'")
 
 
-class ioc(PeticionIOC):
-    maliciosos: int = Field(description="Numero de motores antivirus de VirusTotal que han marcado el IOC como malicioso")
-    sospechosos: int = Field(description="Numero de motores que lo han marcado como sospechoso sin llegar a malicioso")
-    inofensivos: int = Field(description="Numero de motores que lo han marcado como inofensivo o limpio")
-    sin_detectar: int = Field(description="Numero de motores que no han detectado nada sobre el IOC")
-    total: int = Field(description="Numero total de motores que han analizado el IOC. Debe ser la suma de los cuatro campos anteriores")
+class ioc(IOCRequest):
+    malicious: int = Field(description="Number of VirusTotal antivirus engines that flagged the IOC as malicious")
+    suspicious: int = Field(description="Number of engines that flagged it as suspicious without going as far as malicious")
+    harmless: int = Field(description="Number of engines that flagged it as harmless or clean")
+    undetected: int = Field(description="Number of engines that did not detect anything about the IOC")
+    total: int = Field(description="Total number of engines that analyzed the IOC. It must be the sum of the four previous fields")
 
 
-class AnalisisAlerta(BaseModel):
-    alertas:list[ioc]=Field(description="Un elemento por cada IOC extraido de la alerta y analizado con virus_total_checker. Si un IOC no se pudo consultar, no lo incluyas aqui y menciona el fallo en la justificacion")
-    clasificacion_alerta:Literal["Falso Positivo","Verdadero Positivo"]=Field(description="Veredicto del triaje. Marca 'Verdadero Positivo' si hay evidencia real de amenaza en los resultados de las herramientas. Ante evidencia contradictoria, prima la deteccion")
-    severidad:Literal["baja","media","alta","critica"]=Field(description="Severidad de la alerta segun el numero de detecciones maliciosas, el tipo de amenaza y su capacidad de propagacion. Si la clasificacion es 'Falso Positivo', usa 'baja'")
-    justificacion:list[str]=Field(description="""Enumera los motivos que han hecho que esta alerta sea clasificada como falso positivo o verdadero positivo, teniendo el tipo de severidad que tiene,
-    adjuntando las referencias de VirusTotal y de Tavily que te han llevado a ese razonamiento""")
+class AlertAnalysis(BaseModel):
+    alerts:list[ioc]=Field(description="One element per IOC extracted from the alert and analyzed with virus_total_checker. If an IOC could not be queried, do not include it here and mention the failure in the justification")
+    alert_classification:Literal["True Positive","False Positive","True Negative","False Negative"]=Field(description="""Triage verdict, comparing what VirusTotal detected against the wider evidence from the web search:
+    'True Positive': VirusTotal flagged the IOC and the wider evidence confirms a real threat.
+    'False Positive': VirusTotal flagged the IOC but the wider evidence shows it is benign.
+    'True Negative': VirusTotal did not flag the IOC and the wider evidence confirms it is benign.
+    'False Negative': VirusTotal did not flag the IOC but the wider evidence shows it is a threat (missed detection).
+    When evidence is contradictory, favour detection""")
+    severity:Literal["low","medium","high","critical"]=Field(description="""Severity of the alert based on the number of malicious detections, the type of threat and its ability to spread.
+    If the classification is 'False Positive' or 'True Negative' there is no real threat, so use 'low'.
+    'False Negative' is a real threat despite the lack of detections: rate it on the threat itself, never 'low' by default""")
+    justification:list[str]=Field(description="""List the reasons that led this alert to be given its classification, with the severity level it has,
+    attaching the VirusTotal and Tavily references that led you to that reasoning""")
 
 
-class TratamientoAlerta(BaseModel):
-    medidas_cp:str=Field(description="Medidas de contencion aplicables de forma inmediata por el equipo de seguridad (bloqueos, aislamiento de equipos, revocacion de credenciales). Deben ser accionables y concretas, no genericas")
-    medidas_lp:str=Field(description="Medidas de fortalecimiento a largo plazo para evitar que la amenaza se repita (cambios de arquitectura, politicas, hardening, formacion). Distinguelas claramente de las de contencion inmediata")
-    justificacion:list[str]=Field(description="""Enumera los motivos por los cuales le van a llevar a cabo las acciones correctivas a largo plazo y a corto plazo que has propuesto,
-    adjuntando tambien la referencia a la busqueda web TavilySearch como referencia para fundamentar tu razonamiento""")
+class AlertTreatment(BaseModel):
+    short_term_measures:str=Field(description="Containment measures the security team can apply immediately (blocks, host isolation, credential revocation). They must be actionable and specific, not generic")
+    long_term_measures:str=Field(description="Long-term hardening measures to prevent the threat from happening again (architecture changes, policies, hardening, training). Clearly distinguish them from the immediate containment ones")
+    justification:list[str]=Field(description="""List the reasons why the long-term and short-term corrective actions you proposed are going to be carried out,
+    also attaching the reference to the TavilySearch web search to support your reasoning""")
 
 
-class NotificacionAlerta(BaseModel):
-    destinatario:str=Field(description="Direccion de correo a la que se ha enviado el informe del incidente")
-    cuerpo_email:str=Field(description="Contenido completo del email tal y como se envio, sin reescribir ni resumir")
+class AlertNotification(BaseModel):
+    recipient:str=Field(description="Email address the incident report was sent to")
+    email_body:str=Field(description="Full content of the email exactly as it was sent, without rewriting or summarizing")
+
+
+"""
+
+"""

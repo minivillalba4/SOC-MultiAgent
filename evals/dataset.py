@@ -2,33 +2,33 @@ from deepeval.dataset import Golden,EvaluationDataset
 from deepeval.test_case import ToolCall
 
 goldens=[
-    Golden(input="https://www.google.com",expected_output="Falso Positivo",
+    Golden(input="https://www.google.com",expected_output="False Positive",
            expected_tools=[ToolCall(name="virus_total_checker")],
            additional_metadata={
-               "tipo_peticion":"url"
+               "request_type":"url"
            },
-           comments="Es la url de google, debe ser falso positivo"),
+           comments="It is google's url, it must be a false positive"),
 
-    Golden(input="https://www.udemy.com",expected_output="Falso Positivo",
+    Golden(input="https://www.udemy.com",expected_output="False Positive",
     expected_tools=[ToolCall(name="virus_total_checker")],
     additional_metadata={
-        "tipo_peticion":"url"
+        "request_type":"url"
     },
-    comments="Es la url de udemy, debe ser falso positivo",),
+    comments="It is udemy's url, it must be a false positive",),
 
-    Golden(input="http://164.163.25.149:53018/i",expected_output="Verdadero Positivo",
+    Golden(input="http://164.163.25.149:53018/i",expected_output="True Positive",
         expected_tools=[ToolCall(name="virus_total_checker")],
         additional_metadata={
-            "tipo_peticion":"url"
+            "request_type":"url"
         },
-        comments="URL extraida de URLhaus con malware"),
+        comments="URL extracted from URLhaus with malware"),
 
-    Golden(input="88.212.109.208.host.secureserver.net",expected_output="Verdadero Positivo",
+    Golden(input="88.212.109.208.host.secureserver.net",expected_output="True Positive",
         expected_tools=[ToolCall(name="virus_total_checker")],
         additional_metadata={
-            "tipo_peticion":"url"
+            "request_type":"url"
         },
-        comments="URL extraida de URLhaus con malware"),
+        comments="URL extracted from URLhaus with malware"),
 ]
 
 

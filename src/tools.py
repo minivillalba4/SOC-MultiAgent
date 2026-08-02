@@ -1,4 +1,3 @@
-import os
 import vt
 from langchain.tools import tool
 from langchain_tavily import TavilySearch
@@ -11,12 +10,10 @@ from datetime import datetime
 from config import settings
 
 
-
 search_tool=TavilySearch(
     max_results=3,
     tavily_api_key=settings.tavily_api_key
 )
-
 
 creds=get_gmail_credentials(
     token_file=settings.gmail_token,
@@ -34,14 +31,14 @@ gmail_tools=gmail_toolkit.get_tools()
 def virus_total_checker(request:str,
                         request_type:str)->str:
     """
-    Analiza URLS,IPS y Hashes usando la API de VirusTotal
+    Analyzes URLS,IPS and Hashes using the VirusTotal API
 
     Args:
-        request: url,ip o hash a analizar ("https://www.google.com/")
-        request_type: Tipo de request ("url" , "ip" , "hash"...)
+        request: url,ip or hash to analyze ("https://www.google.com/")
+        request_type: Type of request ("url" , "ip" , "hash"...)
 
     Returns:
-        Resultado del analisis de VirusTotal
+        Result of the VirusTotal analysis
     """
     try:
         with vt.Client(settings.virus_total_api_key) as client:
@@ -53,31 +50,31 @@ def virus_total_checker(request:str,
             elif request_type=="hash":
                 analysis=client.get_object(f"/files/{request}")
             else:
-                return f"Tipo no soportado {request_type}"
+                return f"Unsupported type {request_type}"
 
             stats=analysis.get("last_analysis_stats",{})
             malicious=stats.get("malicious",0)
             suspicious=stats.get("suspicious",0)
-            inofensivos = stats.get("harmless", 0)
-            sin_detectar = stats.get("undetected", 0)
+            harmless = stats.get("harmless", 0)
+            undetected = stats.get("undetected", 0)
             total=sum(stats.values())
 
             if malicious > 5:
-                veredicto = "MALICIOSO"
+                verdict = "MALICIOUS"
             elif malicious > 0 or suspicious > 0:
-                veredicto = "SOSPECHOSO"
+                verdict = "SUSPICIOUS"
             else:
-                veredicto = "LIMPIO"
+                verdict = "CLEAN"
 
-            return f"""ANÁLISIS VIRUSTOTAL:
-            Peticion: {request}
-            Detecciones maliciosas: {malicious}/{total} , Detecciones sospechosas: {suspicious}/{total}
-            Inofensivas: {inofensivos}/{total}, Sin detectar: {sin_detectar}/{total}
-            Clasificacion:{veredicto}
-            Análisis: Analisis realizado {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+            return f"""VIRUSTOTAL ANALYSIS:
+            Request: {request}
+            Malicious detections: {malicious}/{total} , Suspicious detections: {suspicious}/{total}
+            Harmless: {harmless}/{total}, Undetected: {undetected}/{total}
+            Classification:{verdict}
+            Analysis: Analysis performed {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
             """
     except Exception as e:
-        return f"Error VirusTotal {str(e)}"
+        return f"VirusTotal error {str(e)}"
 
 
 

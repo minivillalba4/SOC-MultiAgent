@@ -2,7 +2,7 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel,Field
 from workflow import compiled_graph
-from schema import PeticionIOC
+from schema import IOCRequest
 
 
 app=FastAPI(
@@ -17,14 +17,14 @@ def health():
     return {"status":"ok"}
 
 
-@app.post("/analizar")
-def health(peticion:PeticionIOC):
+@app.post("/analyze")
+def health(request:IOCRequest):
     config={"configurable": {"thread_id": "api-1"}}
-    respuesta=compiled_graph.invoke({
-        "peticion":peticion.peticion,
-        "tipo_peticion":peticion.tipo_peticion
+    response=compiled_graph.invoke({
+        "request":request.request,
+        "request_type":request.request_type
     },config=config)
-    return respuesta
+    return response
 
 
 

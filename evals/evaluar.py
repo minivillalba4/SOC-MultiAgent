@@ -13,31 +13,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from config import settings
 from dataset import dataset
-from workflow import crear_grafo
+from workflow import create_graph
 
-grafo=crear_grafo(enviar_email=False)
+graph=create_graph(send_email=False)
 
-juez=GeminiModel(model="gemini-2.5-flash",api_key=settings.gemini_api_key,
+judge=GeminiModel(model="gemini-2.5-flash",api_key=settings.gemini_api_key,
                  temperature=0)
 
-snapshot=EvaluationDataset()
-
 for golden in dataset.evals_iterator(
-    metrics=[TaskCompletionMetric(threshold=0.7,model=juez),
-             ToolCorrectnessMetric(available_tools=[
-                ToolCall(name="virus_total_checker"),
-                ToolCall(name="tavily_search")
-             ],
-             threshold=0.7,model=juez),
+    metrics=[TaskCompletionMetric(threshold=0.7,model=judge),
+             ToolCorrectnessMetric(threshold=0.7,model=judge),
                 ExactMatchMetric(threshold=1.0),
-                FaithfulnessMetric(threshold=0.7,model=juez)],
+                FaithfulnessMetric(threshold=0.7,model=judge)],
     async_config=AsyncConfig(run_async=False),
     error_config=ErrorConfig(ignore_errors=False,skip_on_missing_params=False),
     ):
-    estado=grafo.invoke(
+    state=graph.invoke(
         {
-        "peticion":golden.input,
-        "tipo_peticion":golden.additional_metadata["tipo_peticion"],
+        "request":golden.input,
+        "request_type":golden.additional_metadata["request_type"],
         },
         config={
             "configurable":{"thread_id":str(uuid.uuid4())},
@@ -45,11 +39,11 @@ for golden in dataset.evals_iterator(
         }
     )
 
-    traza=current_trace_context.get()
+    trace=current_trace_context.get()
 
     update_current_trace(
-        output=estado["clasificacion_alerta"],
+        output=state["alert_classification"],
         expected_output=get_current_golden().expected_output,
         expected_tools=get_current_golden().expected_tools,
-        retrieval_context=[str(tc.output) for tc in (traza.tools_called or []) if tc.output]
+        retrieval_context=[str(tc.output) for tc in (trace.tools_called or []) if tc.output]
     )

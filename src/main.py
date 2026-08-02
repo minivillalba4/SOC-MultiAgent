@@ -1,17 +1,17 @@
 from workflow import compiled_graph
 
-PETICION = input("IOC a analizar ")
-TIPO_PETICION = input("Tipo de IOC (ip / url / hash): ")
+REQUEST = input("IOC to analyze ")
+REQUEST_TYPE = input("IOC type (ip / url / hash): ")
 
 config = {"configurable": {"thread_id": "1"}}
 
-respuesta = compiled_graph.invoke({
-    "peticion": PETICION,
-    "tipo_peticion": TIPO_PETICION,
+response = compiled_graph.invoke({
+    "request": REQUEST,
+    "request_type": REQUEST_TYPE,
 }, config=config)
 
 print("==============================")
-print("Clasificacion :", respuesta["clasificacion_alerta"])
-print("Severidad     :", respuesta["severidad_alerta"])
-print("Email enviado :", respuesta["email_enviado"])
+print("Classification :", response["alert_classification"])
+print("Severity       :", response["alert_severity"])
+print("Email sent     :", response["email_sent"])
 print("==============================")
