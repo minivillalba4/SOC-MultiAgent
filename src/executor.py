@@ -46,35 +46,35 @@ def alert_response(state:State):
 
 def email_notification(state:State):
     recipient="minivillalba4@gmail.com"
-    subject=f"security alert {state["alert_severity"]} : {state['alert_classification']}"
+    subject=f"Alerta de seguridad {state['alert_severity']} : {state['alert_classification']}"
     body = f"""
-                Hello,<br>
-                The analysis of the following security alert has been completed.<br>
-                ALERT SUMMARY<br>
-                Analyzed indicator : {state['request']}<br>
-                Indicator type     : {state['request_type']}<br>
-                Classification     : {state['alert_classification']}<br>
-                Severity           : {state['alert_severity']}<p>
+                Hola,<br>
+                Se ha completado el análisis de la siguiente alerta de seguridad.<br>
+                RESUMEN DE LA ALERTA<br>
+                Indicador analizado : {state['request']}<br>
+                Tipo de indicador   : {state['request_type']}<br>
+                Clasificación       : {state['alert_classification']}<br>
+                Severidad           : {state['alert_severity']}<p>
 
-                CLASSIFICATION JUSTIFICATION<br>
+                JUSTIFICACIÓN DE LA CLASIFICACIÓN<br>
                 {"".join(f"- {reason}<br>" for reason in state["classification_justification"])}<p>
 
 
-                PROPOSED CORRECTIVE MEASURES<br>
-                Short-term measures:<br>
+                MEDIDAS CORRECTIVAS PROPUESTAS<br>
+                Medidas a corto plazo:<br>
                 {state['short_term_measures'].replace(chr(10), "<br>")}<br>
-                Long-term measures:<br>
+                Medidas a largo plazo:<br>
                 {state['long_term_measures'].replace(chr(10), "<br>")}<br>
 
 
-                Justification of the measures:<br>
+                Justificación de las medidas:<br>
                 {"".join(f"- {reason}<br>" for reason in state["corrective_measures_justification"])}<p>
 
 
-                REMARKS<br>
-                This report has been generated automatically by the incident analysis system.<br>
-                It is recommended to review the proposed measures and proceed according to the procedures established by the security team.<br>
-                Best regards,
+                OBSERVACIONES<br>
+                Este informe ha sido generado automáticamente por el sistema de análisis de incidentes.<br>
+                Se recomienda revisar las medidas propuestas y proceder conforme a los procedimientos establecidos por el equipo de seguridad.<br>
+                Un saludo,
                 """
     send = None
     for tool in gmail_tools:

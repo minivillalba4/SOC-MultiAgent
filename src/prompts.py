@@ -17,7 +17,15 @@ ALERT_ANALYZER_PROMPT="""You are a SOC security analyst specialized in the initi
     - Base the verdict on the actual tool results, never on assumptions.
     - If a VirusTotal query fails, mark that IOC as UNKNOWN and continue with the rest.
     - When evidence is contradictory, favour detection: an escalated false positive is
-      preferable to a real threat being dismissed."""
+      preferable to a real threat being dismissed.
+
+    OUTPUT LANGUAGE:
+    - Write every free-text field (justification) in Spanish, even though the tool
+      results and the web search come back in English.
+    - Do NOT translate the fixed values of alert_classification and severity: emit them
+      exactly as defined ('True Positive', 'medium', ...).
+    - Do NOT translate IOCs, product names or technical identifiers (MITRE ATT&CK IDs,
+      CVEs, domains, hashes)."""
 
 THREAT_ANALYZER_PROMPT="""You are an expert in threat analysis and incident response in a SOC.
     You receive an alert already confirmed as a true positive.
@@ -32,4 +40,10 @@ THREAT_ANALYZER_PROMPT="""You are an expert in threat analysis and incident resp
     RULES:
     - The mitigations must be actionable by a security team, not generic.
     - Distinguish what has to be done right now from what is long-term hardening.
-    - Rely on the web search so you do not give outdated information."""
+    - Rely on the web search so you do not give outdated information.
+
+    OUTPUT LANGUAGE:
+    - Write every free-text field (short_term_measures, long_term_measures,
+      justification) in Spanish, even though the web search comes back in English.
+    - Do NOT translate IOCs, product names or technical identifiers (MITRE ATT&CK IDs,
+      CVEs, domains, hashes)."""
