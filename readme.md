@@ -23,7 +23,7 @@ its severity, and an actionable response plan, all delivered as an email report.
 ## Tech stack
 
 - **Orchestration** - LangGraph, LangChain
-- **LLM** — Google Gemini 2.5 Flash
+- **LLM** - Google Gemini 2.5 Flash
 - **Threat intel** - VirusTotal (`vt-py`), Tavily Search
 - **Notifications** - Gmail API (`langchain-google-community`)
 - **API** - FastAPI, Uvicorn
