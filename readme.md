@@ -40,7 +40,7 @@ its severity, and an actionable response plan, all delivered as an email report.
 
 ## Commands
 - pip install -r requirements.txt
-docker compose up --build
+- docker compose up --build
 - http://localhost:8000/health
 - http://localhost:8000/analyze
 - http://localhost:8000/docs
