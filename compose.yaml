@@ -1,22 +1,7 @@
 services:
-  api:
+  soc:
     build: .
     ports:
-      - 8000:8000
+      - "8000:8000"
     env_file:
-    - .env
-    
-    volumes:
-          - ~/.soc-secrets:/gmail_secrets
-          
-    environment:
-          GOOGLE_APPLICATION_CREDENTIALS: /gmail_secrets/client_secret_63756844703-t95u92jqcq361adqoq135lmildas5hoa.apps.googleusercontent.com.json
-          GMAIL_TOKEN: /gmail_secrets/soc-multiagent-token.json
-   
-
-    
-            
-  
-
-
-
+      - .env

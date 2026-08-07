@@ -8,10 +8,13 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(..., alias="GEMINI_API_KEY")
     tavily_api_key: str = Field(..., alias="TAVILY_API_KEY")
     virus_total_api_key: str = Field(..., alias="VIRUS_TOTAL_API_KEY")
-    google_credentials: str = Field(..., alias="GOOGLE_APPLICATION_CREDENTIALS")
-    gmail_token: str = Field(..., alias="GMAIL_TOKEN")
     recipient_email: str = Field(..., alias="SOC_RECIPIENT_EMAIL")
     email_sender: str = Field(..., alias="SOC_EMAIL_SENDER")
+    gmail_client_id: str = Field(..., alias="GMAIL_CLIENT_ID")
+    gmail_client_secret: str = Field(..., alias="GMAIL_CLIENT_SECRET")
+    gmail_refresh_token: str = Field(..., alias="GMAIL_REFRESH_TOKEN")
+    gmail_token_url:str=Field(...,alias="GMAIL_TOKEN_URL")
+    gmail_scope:str=Field(...,alias="GMAIL_SCOPE")
 
 
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parent.parent/".env", 
@@ -32,7 +35,6 @@ llm=ChatGoogleGenerativeAI(
     google_api_key=settings.gemini_api_key)
 
 ROOT = Path(__file__).resolve().parent.parent
-
 
 
 

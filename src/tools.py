@@ -4,8 +4,8 @@ from langchain_tavily import TavilySearch
 from langchain_google_community import GmailToolkit
 from langchain_google_community.gmail.utils import (
     build_resource_service,
-    get_gmail_credentials,
 )
+from google.oauth2.credentials import Credentials
 from datetime import datetime
 from config import settings
 
@@ -15,12 +15,14 @@ search_tool=TavilySearch(
     tavily_api_key=settings.tavily_api_key
 )
 
-creds=get_gmail_credentials(
-    token_file=settings.gmail_token,
-    client_sercret_file=settings.google_credentials,
-    scopes=["https://mail.google.com/"]
+creds=Credentials(
+    token=None,
+    refresh_token=settings.gmail_refresh_token,
+    client_id=settings.gmail_client_id,
+    client_secret=settings.gmail_client_secret,
+    token_uri=settings.gmail_token_url,
+    scopes=[settings.gmail_scope],
 )
-
 gmail_toolkit=GmailToolkit(
     api_resource=build_resource_service(credentials=creds)
 )

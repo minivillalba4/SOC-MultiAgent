@@ -3,9 +3,11 @@ TAVILY_API_KEY=
 VIRUS_TOTAL_API_KEY=
 
 #GMAIL CONFIGURATION
-GOOGLE_APPLICATION_CREDENTIALS=C:\Users\isma_\.soc-secrets\client_secret_63756844703-t95u92jqcq361adqoq135lmildas5hoa.apps.googleusercontent.com.json
-GMAIL_TOKEN=C:\Users\isma_\.soc-secrets\soc-multiagent-token.json
-
+GMAIL_CLIENT_ID=
+GMAIL_CLIENT_SECRET=
+GMAIL_REFRESH_TOKEN=
+GMAIL_TOKEN_URL=
+GMAIL_SCOPE=
 
 #SOC CONFIG
 SOC_RECIPIENT_EMAIL=destinatario@ejemplo.com
