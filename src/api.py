@@ -1,8 +1,8 @@
 from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel,Field
-from workflow import compiled_graph
-from schema import IOCRequest
+from .workflow import compiled_graph
+from .schema import IOCRequest
 
 
 app=FastAPI(

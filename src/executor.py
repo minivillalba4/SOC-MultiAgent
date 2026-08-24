@@ -1,97 +1,197 @@
-from typing import TypedDict
-from agents import alert_analyzer,threat_analyzer
-from tools import gmail_tools
 from typing import Literal
 
-class State (TypedDict):
-    request:str
-    request_type:Literal['ip', 'url', 'hash']
-    alert_classification:Literal["True Positive","False Positive","True Negative","False Negative"]
-    alert_severity:Literal["low","medium","high","critical"]
-    classification_justification:list[str]
-    triage_messages:list
-    short_term_measures:str
-    long_term_measures:str
-    corrective_measures_justification:list[str]
-    email_body:str
-    email_sent:bool
+from langgraph.graph import MessagesState
 
-def first_virus_total_analysis(state:State):
-    result=alert_analyzer.invoke({
-        "messages":[("human",
-                     f"Extract the Iocs about {state["request"]}, indicating the appropriate {state["request_type"]}")]
-    })
-    pydantic_object=result["structured_response"]
+from .agents import alert_analyzer, threat_analyzer
+from .schema import Classification, VirusTotalEvidence, WebSearchEvidence
+from .tools import gmail_tools
+
+import html
+
+
+class State(MessagesState):
+    request: str
+    request_type: Literal["ip", "url", "hash"]
+    alert_classification: Classification
+    virus_total_evidence: VirusTotalEvidence
+    web_search_evidence: list[WebSearchEvidence]
+    short_term_measures: str
+    long_term_measures: str
+    email_body: str
+    email_sent: bool
+    email_error: str
+
+
+def first_virus_total_analysis(state: State):
+    result = alert_analyzer.invoke(
+        {
+            "messages": [
+                (
+                    "human",
+                    f"Extract the IOCs about {state['request']}, "
+                    f"indicating the appropriate {state['request_type']}",
+                )
+            ]
+        }
+    )
+
+    pydantic_object = result["structured_response"]
+
     return {
-        "alert_classification":pydantic_object.alert_classification,
-        "alert_severity":pydantic_object.severity,
-        "classification_justification":pydantic_object.justification,
-        "triage_messages":result["messages"]
-
+        "alert_classification": pydantic_object.alert_classification,
+        "virus_total_evidence": pydantic_object.virus_total_evidence,
+        "messages": result["messages"],
     }
 
-def alert_response(state:State):
-    result=threat_analyzer.invoke({
-        "messages":[("human",
-                     f"""Based on the request {state["request"]} previously detected as {state["alert_classification"]}
-                     due to the following reasons {state["classification_justification"]},carry out a plan with measures applicable both immediately (that is, in the short term),
-                     and in the long term, Attaching references and justifications of why it is appropriate to carry out those actions both in the long and in the short term""")]
-    })
-    pydantic_object=result["structured_response"]
-    return{
-        "short_term_measures":pydantic_object.short_term_measures,
-        "long_term_measures":pydantic_object.long_term_measures,
-        "corrective_measures_justification":pydantic_object.justification
+
+def alert_response(state: State):
+    result = threat_analyzer.invoke(
+        {
+            "messages": [
+                (
+                    "human",
+                    f"""
+                    Analyze the IOC {state["request"]}.
+
+                    The previously established classification is:
+                    {state["alert_classification"]}
+
+                    VirusTotal evidence:
+                    {state["virus_total_evidence"]}
+
+                    Use web search to obtain contextual evidence and propose
+                    appropriate short-term and long-term measures.
+                    """,
+                )
+            ]
+        }
+    )
+
+    pydantic_object = result["structured_response"]
+
+    return {
+        "short_term_measures": pydantic_object.short_term_measures,
+        "long_term_measures": pydantic_object.long_term_measures,
+        "web_search_evidence": pydantic_object.web_search_evidence,
+        "messages": result["messages"],
     }
 
-def email_notification(state:State):
-    recipient="minivillalba4@gmail.com"
-    subject=f"Alerta de seguridad {state['alert_severity']} : {state['alert_classification']}"
+
+def email_notification(state: State):
+    recipient = "minivillalba4@gmail.com"
+
+    subject = (
+        f"Alerta de seguridad "
+        f"{state['alert_classification']}"
+    )
+
+    # -------------------------
+    # Evidencia de VT -> HTML
+    # -------------------------
+    vt = state["virus_total_evidence"]
+
+    vt_html = f"""
+        Malicious: {vt.malicious}<br>
+        Suspicious: {vt.suspicious}<br>
+        Harmless: {vt.harmless}<br>
+        Undetected: {vt.undetected}<br>
+        Total: {vt.total}<br>
+    """
+
+    # -------------------------
+    # Evidencia de Tavily -> HTML
+    # -------------------------
+    web_evidence = state.get("web_search_evidence", [])
+
+    if web_evidence:
+        web_html = "".join(
+            f"""
+            <b>{html.escape(evidence.title)}</b><br>
+            Fuente: {html.escape(evidence.url or "No disponible")}<br>
+            {html.escape(evidence.content or "No disponible")}<br><br>
+            """
+            for evidence in web_evidence
+        )
+    else:
+        web_html = "No se obtuvo evidencia adicional mediante búsqueda web."
+
+    # -------------------------
+    # Cuerpo del email
+    # -------------------------
     body = f"""
-                Hola,<br>
-                Se ha completado el análisis de la siguiente alerta de seguridad.<br>
-                RESUMEN DE LA ALERTA<br>
-                Indicador analizado : {state['request']}<br>
-                Tipo de indicador   : {state['request_type']}<br>
-                Clasificación       : {state['alert_classification']}<br>
-                Severidad           : {state['alert_severity']}<p>
+        Hola,<br><br>
 
-                JUSTIFICACIÓN DE LA CLASIFICACIÓN<br>
-                {"".join(f"- {reason}<br>" for reason in state["classification_justification"])}<p>
+        Se ha completado el análisis de la siguiente alerta de seguridad.<br><br>
 
+        <b>RESUMEN DE LA ALERTA</b><br>
+        Indicador analizado: {html.escape(state['request'])}<br>
+        Tipo de indicador: {html.escape(state['request_type'])}<br>
+        Clasificación: {html.escape(str(state['alert_classification']))}<br><br>
 
-                MEDIDAS CORRECTIVAS PROPUESTAS<br>
-                Medidas a corto plazo:<br>
-                {state['short_term_measures'].replace(chr(10), "<br>")}<br>
-                Medidas a largo plazo:<br>
-                {state['long_term_measures'].replace(chr(10), "<br>")}<br>
+        <b>EVIDENCIA DE VIRUSTOTAL</b><br>
+        {vt_html}<br>
 
+        <b>EVIDENCIA DE BÚSQUEDA WEB</b><br>
+        {web_html}<br>
 
-                Justificación de las medidas:<br>
-                {"".join(f"- {reason}<br>" for reason in state["corrective_measures_justification"])}<p>
+        <b>MEDIDAS CORRECTIVAS PROPUESTAS</b><br><br>
 
+        <b>Medidas a corto plazo:</b><br>
+        {html.escape(state['short_term_measures']).replace(chr(10), "<br>")}
+        <br><br>
 
-                OBSERVACIONES<br>
-                Este informe ha sido generado automáticamente por el sistema de análisis de incidentes.<br>
-                Se recomienda revisar las medidas propuestas y proceder conforme a los procedimientos establecidos por el equipo de seguridad.<br>
-                Un saludo,
-                """
+        <b>Medidas a largo plazo:</b><br>
+        {html.escape(state['long_term_measures']).replace(chr(10), "<br>")}
+        <br><br>
+
+        <b>OBSERVACIONES</b><br>
+        Este informe ha sido generado automáticamente por el sistema
+        de análisis de incidentes.<br>
+
+        Se recomienda revisar las medidas propuestas y proceder conforme
+        a los procedimientos establecidos por el equipo de seguridad.<br><br>
+
+        Un saludo,
+    """
+
+    # -------------------------
+    # Find Gmail send tool
+    # -------------------------
     send = None
+
     for tool in gmail_tools:
         if tool.name == "send_gmail_message":
             send = tool
             break
 
     if send is None:
-        return {"email_sent": False, "email_error": "send tool not found"}
+        return {
+            "email_body": body,
+            "email_sent": False,
+            "email_error": "send tool not found",
+        }
 
+    # -------------------------
+    # Send email
+    # -------------------------
     try:
-        send.invoke({"to": [recipient], "subject": subject, "message": body})
-        sent, error = True, ""
+        send.invoke(
+            {
+                "to": [recipient],
+                "subject": subject,
+                "message": body,
+            }
+        )
+
+        sent = True
+        error = ""
+
     except Exception as e:
-        sent, error = False, str(e)
+        sent = False
+        error = str(e)
 
     return {
         "email_body": body,
         "email_sent": sent,
+        "email_error": error,
     }

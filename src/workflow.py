@@ -2,7 +2,7 @@ from langgraph.graph import StateGraph,START,END
 #from langchain.agents.structured_output import ToolStrategy
 #from langgraph.types import interrupt
 from langgraph.checkpoint.memory import MemorySaver
-from executor import (first_virus_total_analysis,
+from src.executor import (first_virus_total_analysis,
                       alert_response,email_notification,
                       State)
 
@@ -19,6 +19,7 @@ def create_graph(send_email: bool = True):
         graph.add_edge("Send Email", END)
     else:
         graph.add_edge("Alert Response", END)
-    return graph.compile(checkpointer=MemorySaver())
+        
+    return graph.compile()
 
-compiled_graph = create_graph(send_email=True)
+app = create_graph(send_email=False)

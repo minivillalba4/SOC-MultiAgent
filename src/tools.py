@@ -1,14 +1,14 @@
-import vt
-from langchain.tools import tool
-from langchain_tavily import TavilySearch
-from langchain_google_community import GmailToolkit
-from langchain_google_community.gmail.utils import (
-    build_resource_service,
-)
-from google.oauth2.credentials import Credentials
-from datetime import datetime
-from config import settings
+from typing import Literal
 
+import vt
+from google.oauth2.credentials import Credentials
+from langchain.tools import tool
+from langchain_google_community import GmailToolkit
+from langchain_google_community.gmail.utils import build_resource_service
+from langchain_tavily import TavilySearch
+
+from .config import settings
+from .schema import IOCRequest, ioc
 
 search_tool=TavilySearch(
     max_results=3,
@@ -29,54 +29,49 @@ gmail_toolkit=GmailToolkit(
 gmail_tools=gmail_toolkit.get_tools()
 
 
-@tool
-def virus_total_checker(request:str,
-                        request_type:str)->str:
-    """
-    Analyzes URLS,IPS and Hashes using the VirusTotal API
-
-    Args:
-        request: url,ip or hash to analyze ("https://www.google.com/")
-        request_type: Type of request ("url" , "ip" , "hash"...)
-
-    Returns:
-        Result of the VirusTotal analysis
-    """
-    try:
-        with vt.Client(settings.virus_total_api_key) as client:
-            if request_type =="url":
-                url_id=vt.url_id(request)
-                analysis=client.get_object(f"/urls/{url_id}")
-            elif request_type=="ip":
-                analysis=client.get_object(f"/ip_addresses/{request}")
-            elif request_type=="hash":
-                analysis=client.get_object(f"/files/{request}")
+@tool(args_schema=IOCRequest)
+def virus_total_checker(
+    request: str,
+    request_type: Literal["ip", "url", "hash"],
+) -> dict:
+    """Analyzes URLs, IPs and hashes using the VirusTotal API."""
+    with vt.Client(settings.virus_total_api_key) as client:
+        try:
+            if request_type == "url":
+                analysis = client.get_object(f"/urls/{vt.url_id(request)}")
+            elif request_type == "ip":
+                analysis = client.get_object(f"/ip_addresses/{request}")
             else:
-                return f"Unsupported type {request_type}"
+                analysis = client.get_object(f"/files/{request}")
+        except vt.error.APIError as e:
+            if e.code != "NotFoundError":
+                raise
+            if request_type != "url":
+                return {
+                    "request": request,
+                    "request_type": request_type,
+                    "error": "Not present in VirusTotal, no verdict available.",
+                }
+            # VirusTotal has never seen this URL: submit it and read the fresh verdict
+            client.scan_url(request, wait_for_completion=True)
+            analysis = client.get_object(f"/urls/{vt.url_id(request)}")
 
-            stats=analysis.get("last_analysis_stats",{})
-            malicious=stats.get("malicious",0)
-            suspicious=stats.get("suspicious",0)
-            harmless = stats.get("harmless", 0)
-            undetected = stats.get("undetected", 0)
-            total=sum(stats.values())
+        stats = analysis.get("last_analysis_stats", {})
+  
+        malicious = stats.get("malicious", 0)
+        suspicious = stats.get("suspicious", 0)
+        harmless = stats.get("harmless", 0)
+        undetected = stats.get("undetected", 0)
 
-            if malicious > 5:
-                verdict = "MALICIOUS"
-            elif malicious > 0 or suspicious > 0:
-                verdict = "SUSPICIOUS"
-            else:
-                verdict = "CLEAN"
+        result = ioc(
+            request=request,
+            request_type=request_type,
+            malicious=malicious,
+            suspicious=suspicious,
+            harmless=harmless,
+            undetected=undetected,
+            total=malicious + suspicious + harmless + undetected,
+        )
 
-            return f"""VIRUSTOTAL ANALYSIS:
-            Request: {request}
-            Malicious detections: {malicious}/{total} , Suspicious detections: {suspicious}/{total}
-            Harmless: {harmless}/{total}, Undetected: {undetected}/{total}
-            Classification:{verdict}
-            Analysis: Analysis performed {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
-            """
-    except Exception as e:
-        return f"VirusTotal error {str(e)}"
-
-
+        return result.model_dump()
 

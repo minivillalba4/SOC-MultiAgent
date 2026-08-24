@@ -1,4 +1,4 @@
-from workflow import compiled_graph
+from .workflow import compiled_graph
 
 REQUEST = input("IOC to analyze ")
 REQUEST_TYPE = input("IOC type (ip / url / hash): ")
@@ -12,6 +12,5 @@ response = compiled_graph.invoke({
 
 print("==============================")
 print("Classification :", response["alert_classification"])
-print("Severity       :", response["alert_severity"])
 print("Email sent     :", response["email_sent"])
 print("==============================")

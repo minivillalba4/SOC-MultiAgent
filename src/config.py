@@ -1,8 +1,12 @@
 from functools import lru_cache
 from pathlib import Path
+from dotenv import load_dotenv
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from langchain_google_genai import ChatGoogleGenerativeAI
+
+# langsmith y el tracing leen os.environ, no el objeto Settings
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 class Settings(BaseSettings):
     gemini_api_key: str = Field(..., alias="GEMINI_API_KEY")
@@ -15,6 +19,10 @@ class Settings(BaseSettings):
     gmail_refresh_token: str = Field(..., alias="GMAIL_REFRESH_TOKEN")
     gmail_token_url:str=Field(...,alias="GMAIL_TOKEN_URL")
     gmail_scope:str=Field(...,alias="GMAIL_SCOPE")
+    langsmith_api_key:str=Field(...,alias="LANGSMITH_API_KEY")
+    langsmith_endpoint:str=Field(...,alias="LANGSMITH_ENDPOINT")
+    langsmith_project:str=Field(...,alias="LANGSMITH_PROJECT")
+
 
 
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parent.parent/".env", 
@@ -37,7 +45,8 @@ llm=ChatGoogleGenerativeAI(
 ROOT = Path(__file__).resolve().parent.parent
 
 
-
+DATASET_NAME = "soc-multiagent-golden-v7"
+DESCRIPTION="soc golden dataset"
 
 
 

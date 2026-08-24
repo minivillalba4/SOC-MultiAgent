@@ -2,15 +2,13 @@
 
 Automated multi-agent security alert triage system. It takes an IOC
 (IP, URL or hash) and returns a complete analysis: whether the alert is a real threat,
-its severity, and an actionable response plan, all delivered as an email report.
+and an actionable response plan, all delivered as an email report.
 
 # Features
 
 - **Automated triage** - classifies every alert as `True Positive`, `False Positive`,
   `True Negative` or `False Negative` by contrasting VirusTotal detections against
   wider web evidence.
-- **Severity scoring** - rates each alert from `low` to `critical`, with a written
-  justification and references backing the verdict.
 - **Response plan** - proposes short-term containment measures (blocks, host isolation,
   credential revocation) and long-term hardening measures.
 - **Email reporting** - sends the full incident report to the security team via Gmail.
@@ -23,7 +21,7 @@ its severity, and an actionable response plan, all delivered as an email report.
 ## Tech stack
 
 - **Orchestration** - LangGraph, LangChain
-- **LLM** - Google Gemini 2.5 Flash
+- **LLM** — Google Gemini 2.5 Flash
 - **Threat intel** - VirusTotal (`vt-py`), Tavily Search
 - **Notifications** - Gmail API (`langchain-google-community`)
 - **API** - FastAPI, Uvicorn
