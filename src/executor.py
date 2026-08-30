@@ -2,11 +2,11 @@ from typing import Literal
 
 from langgraph.graph import MessagesState
 
-from .agents import alert_analyzer, threat_analyzer
-from .schema import Classification, VirusTotalEvidence, WebSearchEvidence
-from .tools import gmail_tools
-
+from src.agents import alert_analyzer, threat_analyzer
+from src.schema import Classification, VirusTotalEvidence, WebSearchEvidence
+from src.tools import gmail_tools
 import html
+from src.config import SOC_RECIPIENT_EMAIL
 
 
 class State(MessagesState):
@@ -17,6 +17,7 @@ class State(MessagesState):
     web_search_evidence: list[WebSearchEvidence]
     short_term_measures: str
     long_term_measures: str
+    recipient: str
     email_body: str
     email_sent: bool
     email_error: str
@@ -40,7 +41,7 @@ def first_virus_total_analysis(state: State):
     return {
         "alert_classification": pydantic_object.alert_classification,
         "virus_total_evidence": pydantic_object.virus_total_evidence,
-        "messages": result["messages"],
+        "messages":result["messages"]
     }
 
 
@@ -56,11 +57,11 @@ def alert_response(state: State):
                     The previously established classification is:
                     {state["alert_classification"]}
 
-                    VirusTotal evidence:
-                    {state["virus_total_evidence"]}
-
                     Use web search to obtain contextual evidence and propose
                     appropriate short-term and long-term measures.
+                    You can continue on what VirusTotal has previously found out:
+                    {state["virus_total_evidence"]}
+
                     """,
                 )
             ]
@@ -73,12 +74,12 @@ def alert_response(state: State):
         "short_term_measures": pydantic_object.short_term_measures,
         "long_term_measures": pydantic_object.long_term_measures,
         "web_search_evidence": pydantic_object.web_search_evidence,
-        "messages": result["messages"],
+        "messages":result["messages"]
     }
 
 
 def email_notification(state: State):
-    recipient = "minivillalba4@gmail.com"
+    recipient = state.get("recipient") or SOC_RECIPIENT_EMAIL
 
     subject = (
         f"Alerta de seguridad "
@@ -106,7 +107,7 @@ def email_notification(state: State):
     if web_evidence:
         web_html = "".join(
             f"""
-            <b>{html.escape(evidence.title)}</b><br>
+            <b>{html.escape(evidence.title or "Sin título")}</b><br>
             Fuente: {html.escape(evidence.url or "No disponible")}<br>
             {html.escape(evidence.content or "No disponible")}<br><br>
             """
@@ -127,12 +128,6 @@ def email_notification(state: State):
         Indicador analizado: {html.escape(state['request'])}<br>
         Tipo de indicador: {html.escape(state['request_type'])}<br>
         Clasificación: {html.escape(str(state['alert_classification']))}<br><br>
-
-        <b>EVIDENCIA DE VIRUSTOTAL</b><br>
-        {vt_html}<br>
-
-        <b>EVIDENCIA DE BÚSQUEDA WEB</b><br>
-        {web_html}<br>
 
         <b>MEDIDAS CORRECTIVAS PROPUESTAS</b><br><br>
 

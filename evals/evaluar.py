@@ -1,18 +1,18 @@
 from langsmith import evaluate
 from agentevals.trajectory.match import create_trajectory_match_evaluator
 from langchain_core.messages import AIMessage
-from src.workflow import app
-from src.config import DATASET_NAME
+from langsmith.schemas import Run
+from src.workflow import compiled_graph
+from src.config import DATASET_NAME,llm,grader_llm
 from pydantic import BaseModel,Field
-from src.prompts import PROMPT_SHORT_TERM_MEASURES,PROMPT_LONG_TERM_MEASURES,PROMPT_CORRECTIVE_MEASURES_JUSTIFICATION
-from src.config import llm
+from src.prompts import PROMPT_STRATEGY_JUDGE
 
 
 
 
 def target(inputs: dict) -> dict:
   #Le pasas lo que necesita de entrada wl workflow
-  return app.invoke({
+  return compiled_graph.invoke({
     "request": inputs["request"],
     "request_type": inputs["request_type"],
     })
@@ -56,96 +56,234 @@ def trajectory_match(
         "score": result["score"],
         "comment": result.get("comment"),
     }
-    
 
 
-def long_term_measures_judge(
-    inputs: dict,
-    outputs: dict,
-    reference_outputs: dict
-) -> dict:
+def find_runs(run: Run, name: str) -> list[Run]:
+    found = []
 
-    instructions = PROMPT_LONG_TERM_MEASURES
+    if run.name == name:
+        found.append(run)
 
-    class Response(BaseModel):
-            score: float = Field(
-            ge=0.0,
-            le=1.0,
-            description="Evaluation score between 0.0 and 1.0, where 1.0 means the response fully satisfies the evaluation criteria."
+    for child in run.child_runs or []:
+        found.extend(find_runs(child, name))
+
+    return found
+
+def virustotal_faithfulness_alert_classification(run: Run) -> bool:
+    virus_total_runs=find_runs(run=run ,name="virus_total_checker")
+    if not virus_total_runs:
+        return False
+    else:
+        evidence = "\n\n".join(
+        str(r.outputs)
+        for r in virus_total_runs
+        if r.outputs
         )
-            reasoning: str = Field(
-            description="Reason explaining why this evaluation score was assigned."
+        final = str(run.outputs["alert_classification"])
+
+        messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are a grader assessing whether the final alert "
+                "classification is grounded in and supported by the "
+                "VirusTotal evidence."
+            ),
+        },
+        {
+            "role": "user",
+            "content": (
+                f"VirusTotal evidence:\n{evidence}\n\n"
+                f"Final classification:\n{final}"
+            ),
+        },
+    ]
+
+    grade = grader_llm.invoke(messages)
+
+    return grade.is_grounded
+
+def virustotal_faithfulness_short_term_measures(run: Run) -> bool:
+    virus_total_runs=find_runs(run=run ,name="virus_total_checker")
+    if not virus_total_runs:
+        return False
+    else:
+        evidence = "\n\n".join(
+        str(r.outputs)
+        for r in virus_total_runs
+        if r.outputs
         )
+        final = str(run.outputs["short_term_measures"])
 
-    msg = (
-    f"IOC: {inputs['request']}\n"
-    f"IOC type: {inputs['request_type']}\n"
-    f"alert_classification: {outputs['alert_classification']}\n"
-    f"virus_total_evidence: {outputs['virus_total_evidence']}\n"
-    f"web_search_evidence: {outputs['web_search_evidence']}\n"
-    f"long_term_measures: {outputs['long_term_measures']}\n"
-    )
+        messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are a grader assessing whether factual claims about "
+                "the IOC in the short-term measures are grounded in and "
+                "supported by the VirusTotal evidence. "
+                "Do not require mitigation recommendations themselves "
+                "to be present in VirusTotal."
+            ),
+        },
+        {
+            "role": "user",
+            "content": (
+                f"VirusTotal evidence:\n{evidence}\n\n"
+                f"Final classification:\n{final}"
+            ),
+        },
+    ]
 
-    judge_llm = llm.with_structured_output(Response)
+    grade = grader_llm.invoke(messages)
 
-    response = judge_llm.invoke([
-        ("system", instructions),
-        ("human", msg),
-    ])
-
-    return {
-        "score": response.score,
-        "comment": response.reasoning
-    }
+    return grade.is_grounded
 
 
-def short_term_measures_judge(
+def virustotal_faithfulness_long_term_measures(run: Run) -> bool:
+    virus_total_runs=find_runs(run=run ,name="virus_total_checker")
+    if not virus_total_runs:
+        return False
+    else:
+        evidence = "\n\n".join(
+        str(r.outputs)
+        for r in virus_total_runs
+        if r.outputs
+        )
+        final = str(run.outputs["long_term_measures"])
+
+        messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are a grader assessing whether factual claims about "
+                "the IOC in the long-term measures are grounded in and "
+                "supported by the VirusTotal evidence. "
+                "Do not require mitigation recommendations themselves "
+                "to be present in VirusTotal."
+            ),
+        },
+        {
+            "role": "user",
+            "content": (
+                f"VirusTotal evidence:\n{evidence}\n\n"
+                f"Final classification:\n{final}"
+            ),
+        },
+    ]
+
+    grade = grader_llm.invoke(messages)
+
+    return grade.is_grounded
+
+def websearch_faithfulness_alert_classificacion(run: Run) -> bool:
+    web_search_runs=find_runs(run=run ,name="tavily_search")
+    if not web_search_runs:
+        return False
+    else:
+        evidence = "\n\n".join(
+        str(r.outputs)
+        for r in web_search_runs
+        if r.outputs
+        )
+        final = str(run.outputs["alert_classification"])
+        messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a grader assessing whether the final alert "
+                        "classification is grounded in and supported by the "
+                        "Tavily evidence."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Tavily evidence:\n{evidence}\n\n"
+                        f"Final classification:\n{final}"
+                    ),
+                },
+            ]
+        grade = grader_llm.invoke(messages)
+        
+        return grade.is_grounded
+
+def websearch_faithfulness_short_term_measures(run: Run) -> bool:
+    web_search_runs=find_runs(run=run ,name="tavily_search")
+    if not web_search_runs:
+        return False
+    else:
+        evidence = "\n\n".join(
+        str(r.outputs)
+        for r in web_search_runs
+        if r.outputs
+        )
+        final = str(run.outputs["short_term_measures"])
+        messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a grader assessing whether factual claims about "
+                        "the IOC in the short-term measures are grounded in and "
+                        "supported by the Tavily evidence. "
+                        "Do not require mitigation recommendations themselves "
+                        "to be present in Tavily"
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Tavily evidence:\n{evidence}\n\n"
+                        f"Final classification:\n{final}"
+                    ),
+                },
+            ]
+        grade = grader_llm.invoke(messages)
+        
+        return grade.is_grounded
+        
+
+def websearch_faithfulness_long_term_measures(run: Run) -> bool:
+    web_search_runs=find_runs(run=run ,name="tavily_search")
+    if not web_search_runs:
+        return False
+    else:
+        evidence = "\n\n".join(
+        str(r.outputs)
+        for r in web_search_runs
+        if r.outputs
+        )
+        final = str(run.outputs["long_term_measures"])
+        messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a grader assessing whether factual claims about "
+                        "the IOC in the long-term measures are grounded in and "
+                        "supported by the Tavily evidence. "
+                        "Do not require mitigation recommendations themselves "
+                        "to be present in Tavily"
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Tavily evidence:\n{evidence}\n\n"
+                        f"Final classification:\n{final}"
+                    ),
+                },
+            ]
+        grade = grader_llm.invoke(messages)
+        
+        return grade.is_grounded
+
+def strategy_judge(
     inputs: dict,
     outputs: dict,
     reference_outputs: dict
 ) -> dict:
 
-    instructions = PROMPT_SHORT_TERM_MEASURES
-
-    class Response(BaseModel):
-        score: float = Field(
-        ge=0.0,
-        le=1.0,
-        description="Evaluation score between 0.0 and 1.0, where 1.0 means the response fully satisfies the evaluation criteria."
-    )
-        reasoning: str = Field(
-        description="Reason explaining why this evaluation score was assigned."
-    )
-
-    msg = (
-    f"IOC: {inputs['request']}\n"
-    f"IOC type: {inputs['request_type']}\n"
-    f"alert_classification: {outputs['alert_classification']}\n"
-    f"virus_total_evidence: {outputs['virus_total_evidence']}\n"
-    f"web_search_evidence: {outputs['web_search_evidence']}\n"
-    f"short_term_measures: {outputs['short_term_measures']}\n"
-    )
-
-    judge_llm = llm.with_structured_output(Response)
-
-    response = judge_llm.invoke([
-        ("system", instructions),
-        ("human", msg),
-    ])
-
-    return {
-        "score": response.score,
-        "comment": response.reasoning
-    }
-
-
-def corrective_measures_justification_judge(
-    inputs: dict,
-    outputs: dict,
-    reference_outputs: dict
-) -> dict:
-
-    instructions = PROMPT_CORRECTIVE_MEASURES_JUSTIFICATION
+    instructions = PROMPT_STRATEGY_JUDGE
 
     class Response(BaseModel):
             score: float = Field(
@@ -186,9 +324,9 @@ results = evaluate(
     data=DATASET_NAME,
     evaluators=[alert_classification_match,
                 trajectory_match,
-                short_term_measures_judge,
-                long_term_measures_judge,
-                corrective_measures_justification_judge],
+                virustotal_faithfulness_alert_classification,virustotal_faithfulness_short_term_measures,virustotal_faithfulness_long_term_measures,
+                websearch_faithfulness_alert_classificacion,websearch_faithfulness_short_term_measures,websearch_faithfulness_long_term_measures,
+                strategy_judge],
     experiment_prefix="soc-evaluation",
-    max_concurrency=1
+    max_concurrency=2
 )

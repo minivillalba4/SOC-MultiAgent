@@ -1,0 +1,48 @@
+[theme]
+
+base = "dark"
+
+# --- Color ----------------------------------------------------------------
+backgroundColor = "#0B0F14"          # fondo principal, azul noche
+secondaryBackgroundColor = "#141B23" # inputs, expanders, containers
+
+primaryColor = "#4EA8DE"             # cian, botones y foco
+
+textColor = "#DCE5EE"                # gris azulado claro
+linkColor = "#6FC2F0"                # enlaces
+linkUnderline = false
+
+redColor = "#E55A5A"                 # alertas / malicious
+redBackgroundColor = "#2A1519"
+greenColor = "#4FB286"               # legitimate / success
+greenBackgroundColor = "#10241C"
+
+borderColor = "#25303B"              # bordes discretos
+showWidgetBorder = true
+showSidebarBorder = true
+
+codeBackgroundColor = "#111820"
+codeTextColor = "#8FD3B6"
+
+# --- Tipografia -----------------------------------------------------------
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap"
+headingFont = "Space Grotesk:https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500..700&display=swap"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap"
+
+baseFontSize = 15
+headingFontSizes = ["2.5rem", "1.6rem", "1.25rem"]
+headingFontWeights = [700, 600, 600]
+
+metricValueFontSize = "2.5rem"
+metricValueFontWeight = 600
+
+# --- Formas ---------------------------------------------------------------
+baseRadius = "large"
+buttonRadius = "full"
+
+
+[theme.sidebar]
+
+backgroundColor = "#0E141B"
+secondaryBackgroundColor = "#18202A"
+borderColor = "#25303B"

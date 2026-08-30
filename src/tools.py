@@ -1,5 +1,3 @@
-from typing import Literal
-
 import vt
 from google.oauth2.credentials import Credentials
 from langchain.tools import tool
@@ -7,8 +5,8 @@ from langchain_google_community import GmailToolkit
 from langchain_google_community.gmail.utils import build_resource_service
 from langchain_tavily import TavilySearch
 
-from .config import settings
-from .schema import IOCRequest, ioc
+from src.config import settings
+from src.schema import IOCRequest, IOCType, VirusTotalEvidence
 
 search_tool=TavilySearch(
     max_results=3,
@@ -32,7 +30,7 @@ gmail_tools=gmail_toolkit.get_tools()
 @tool(args_schema=IOCRequest)
 def virus_total_checker(
     request: str,
-    request_type: Literal["ip", "url", "hash"],
+    request_type: IOCType,
 ) -> dict:
     """Analyzes URLs, IPs and hashes using the VirusTotal API."""
     with vt.Client(settings.virus_total_api_key) as client:
@@ -56,14 +54,14 @@ def virus_total_checker(
             client.scan_url(request, wait_for_completion=True)
             analysis = client.get_object(f"/urls/{vt.url_id(request)}")
 
-        stats = analysis.get("last_analysis_stats", {})
-  
+        stats = analysis.last_analysis_stats
+
         malicious = stats.get("malicious", 0)
         suspicious = stats.get("suspicious", 0)
         harmless = stats.get("harmless", 0)
         undetected = stats.get("undetected", 0)
 
-        result = ioc(
+        result = VirusTotalEvidence(
             request=request,
             request_type=request_type,
             malicious=malicious,

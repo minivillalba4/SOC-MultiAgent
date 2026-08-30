@@ -1,0 +1,9 @@
+{
+  "$schema": "https://langgra.ph/schema.json",
+  "dependencies": ["."],
+  "graphs": {
+    "soc_multiagent": "src.workflow:compiled_graph"
+  },
+  "api_version": "0.2",
+  "env": ".env"
+}

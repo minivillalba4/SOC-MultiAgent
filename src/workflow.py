@@ -1,13 +1,10 @@
 from langgraph.graph import StateGraph,START,END
-#from langchain.agents.structured_output import ToolStrategy
-#from langgraph.types import interrupt
-from langgraph.checkpoint.memory import MemorySaver
 from src.executor import (first_virus_total_analysis,
                       alert_response,email_notification,
                       State)
 
 
-def create_graph(send_email: bool = True):
+def create_graph(send_email: bool = False):
     graph = StateGraph(State)
     graph.add_node("VirusTotal Analysis", first_virus_total_analysis)
     graph.add_node("Alert Response", alert_response)
@@ -22,4 +19,4 @@ def create_graph(send_email: bool = True):
         
     return graph.compile()
 
-app = create_graph(send_email=False)
+compiled_graph = create_graph(send_email=True)

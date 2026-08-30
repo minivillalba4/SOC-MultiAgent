@@ -6,9 +6,11 @@ VIRUS_TOTAL_API_KEY=
 GMAIL_CLIENT_ID=
 GMAIL_CLIENT_SECRET=
 GMAIL_REFRESH_TOKEN=
-GMAIL_TOKEN_URL=
-GMAIL_SCOPE=
+GMAIL_TOKEN_URL=https://oauth2.googleapis.com/token
+GMAIL_SCOPE=https://mail.google.com/
 
-#SOC CONFIG
-SOC_RECIPIENT_EMAIL=destinatario@ejemplo.com
-SOC_EMAIL_SENDER=remitente@ejemplo.com
+#LANGSMITH (tracing y evaluacion)
+LANGSMITH_API_KEY=
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_PROJECT=soc_multiagent
+LANGSMITH_TRACING=true

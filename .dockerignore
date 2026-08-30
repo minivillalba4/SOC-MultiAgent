@@ -1,4 +1,14 @@
+.git/
+.gitignore
+
 .env
+.env.*
+
 __pycache__/
+*.pyc
 .vscode/
-.deepeval/
+
+.langgraph_api/
+.gstack/
+evals/
+readme.md

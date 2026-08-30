@@ -1,12 +1,16 @@
 .env
 .env.*
+
 __pycache__/
 *.pyc
 venv/
 .venv/
-.deepeval/
-.deepeval-cache.json
-*.json
-.vscode
-.deepeval
+
+# credenciales OAuth de Gmail, por si vuelve el flujo de fichero
+credentials.json
+token.json
+
+# caches locales de herramientas
+.langgraph_api/
 .gstack/
+.vscode/
