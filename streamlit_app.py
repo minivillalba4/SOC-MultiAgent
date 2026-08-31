@@ -4,25 +4,33 @@ import hmac
 from src.schema import AlertAnalysis, AlertTreatment, AnalysisResponse
 from src.workflow import compiled_graph
 
+
 st.set_page_config(
     page_title="SOC IOC Analyzer",
     page_icon="🛡️",
     layout="centered"
 )
 
-st.session_state.status = st.session_state.get("status", "unverified")
-
 st.title("🛡️ SOC IOC Analyzer")
+
+
+# =========================================================
+# LOGIN
+# =========================================================
+
+if "status" not in st.session_state:
+    st.session_state.status = "unverified"
 
 
 def check_password():
     if hmac.compare_digest(
-        st.session_state.password.encode(),
-        st.secrets.password.encode()
+        st.session_state.password,
+        st.secrets.password
     ):
         st.session_state.status = "verified"
     else:
         st.session_state.status = "incorrect"
+
     st.session_state.password = ""
 
 
@@ -33,8 +41,11 @@ def login_prompt():
         key="password",
         on_change=check_password
     )
+
     if st.session_state.status == "incorrect":
-        st.warning("Contraseña incorrecta. Inténtalo de nuevo.")
+        st.warning(
+            "Contraseña incorrecta. Inténtalo de nuevo."
+        )
 
 
 if st.session_state.status != "verified":
@@ -42,35 +53,89 @@ if st.session_state.status != "verified":
     st.stop()
 
 
-with st.sidebar:
-    if st.button("Nueva consulta", type="primary"):
-        st.session_state.pop("analysis_result", None)
-        st.rerun()
+# =========================================================
+# SESSION STATE
+# =========================================================
 
-form = st.form("ioc_form")
-ioc_type = form.selectbox(
-    "Selecciona el tipo de IOC",
-    ("url", "ip", "hash"),
-    index=None,
-    placeholder="Selecciona el tipo de IOC...",
-    key="ioc_type"
-)
-ioc = form.text_input("Ioc",key="ioc")
-recipient = form.text_input(
-        "Email del destinatario",
-        placeholder="usuario@empresa.com"
+if "ioc_type" not in st.session_state:
+    st.session_state.ioc_type = None
+
+if "ioc" not in st.session_state:
+    st.session_state.ioc = ""
+
+if "recipient" not in st.session_state:
+    st.session_state.recipient = ""
+
+if "analysis_result" not in st.session_state:
+    st.session_state.analysis_result = None
+
+
+# =========================================================
+# NUEVA CONSULTA
+# =========================================================
+
+def clear_query():
+    st.session_state.ioc_type = None
+    st.session_state.ioc = ""
+    st.session_state.recipient = ""
+    st.session_state.analysis_result = None
+
+
+with st.sidebar:
+    st.button(
+        "Nueva consulta",
+        type="primary",
+        on_click=clear_query
     )
-submitted=form.form_submit_button("Analizar y Enviar",type="primary", key="submit")
+
+
+# =========================================================
+# FORMULARIO
+# =========================================================
+
+with st.form("ioc_form"):
+
+    ioc_type = st.selectbox(
+        "Selecciona el tipo de IOC",
+        ("url", "ip", "hash"),
+        index=None,
+        placeholder="Selecciona el tipo de IOC...",
+        key="ioc_type"
+    )
+
+    ioc = st.text_input(
+        "Ioc",
+        key="ioc"
+    )
+
+    recipient = st.text_input(
+        "Email del destinatario",
+        placeholder="usuario@empresa.com",
+        key="recipient"
+    )
+
+    submitted = st.form_submit_button(
+        "Analizar y Enviar",
+        type="primary"
+    )
+
+
+# =========================================================
+# EJECUTAR EL GRAFO DIRECTAMENTE
+# =========================================================
+
 if submitted:
     try:
-        state = compiled_graph.invoke({
-            "request": ioc,
-            "request_type": ioc_type,
-            "recipient": recipient
-            })
 
-        # mismo mapeo que hacia /analyze antes de devolver el JSON
-        st.session_state["analysis_result"] = AnalysisResponse(
+        state = compiled_graph.invoke(
+            {
+                "request": ioc,
+                "request_type": ioc_type,
+                "recipient": recipient
+            }
+        )
+
+        st.session_state.analysis_result = AnalysisResponse(
             analysis=AlertAnalysis(
                 alert_classification=state["alert_classification"],
                 virus_total_evidence=state["virus_total_evidence"]
@@ -83,10 +148,17 @@ if submitted:
         ).model_dump()
 
     except Exception as e:
-        st.error(f"No se pudo completar el análisis: {e}")
+        st.error(
+            f"No se pudo completar el análisis: {e}"
+        )
 
 
-data = st.session_state.get("analysis_result")
+# =========================================================
+# PINTAR RESULTADOS
+# =========================================================
+
+data = st.session_state.analysis_result
+
 if data:
 
     analysis = data["analysis"]
@@ -106,8 +178,13 @@ if data:
 
         st.subheader("Medidas recomendadas")
 
-        st.write(treatment["short_term_measures"])
-        st.write(treatment["long_term_measures"])
+        st.write(
+            treatment["short_term_measures"]
+        )
+
+        st.write(
+            treatment["long_term_measures"]
+        )
 
         st.write(
             "Este es un análisis realizado por Inteligencia Artificial. "
@@ -144,9 +221,16 @@ if data:
         )
 
         for evidence in web_evidence:
+
             with st.container(border=True):
-                st.markdown(f"**{evidence['title']}**")
-                st.write(evidence["content"])
+
+                st.markdown(
+                    f"**{evidence['title']}**"
+                )
+
+                st.write(
+                    evidence["content"]
+                )
 
                 st.link_button(
                     "Abrir fuente",
