@@ -1,5 +1,9 @@
 import streamlit as st
-import requests
+import hmac
+
+from src.config import SOC_RECIPIENT_EMAIL
+from src.schema import AlertAnalysis, AlertTreatment, AnalysisResponse
+from src.workflow import compiled_graph
 
 st.set_page_config(
     page_title="SOC IOC Analyzer",
@@ -7,12 +11,41 @@ st.set_page_config(
     layout="centered"
 )
 
+st.session_state.status = st.session_state.get("status", "unverified")
+
 st.title("🛡️ SOC IOC Analyzer")
+
+
+def check_password():
+    if hmac.compare_digest(
+        st.session_state.password.encode(),
+        st.secrets.password.encode()
+    ):
+        st.session_state.status = "verified"
+    else:
+        st.session_state.status = "incorrect"
+    st.session_state.password = ""
+
+
+def login_prompt():
+    st.text_input(
+        "Contraseña:",
+        type="password",
+        key="password",
+        on_change=check_password
+    )
+    if st.session_state.status == "incorrect":
+        st.warning("Contraseña incorrecta. Inténtalo de nuevo.")
+
+
+if st.session_state.status != "verified":
+    login_prompt()
+    st.stop()
 
 
 with st.sidebar:
     if st.button("Nueva consulta", type="primary"):
-        st.session_state.clear()
+        st.session_state.pop("analysis_result", None)
         st.rerun()
 
 form = st.form("ioc_form")
@@ -24,21 +57,30 @@ ioc_type = form.selectbox(
     key="ioc_type"
 )
 ioc = form.text_input("Ioc",key="ioc")
-recipient = form.text_input(
-        "Email del destinatario",
-        placeholder="usuario@empresa.com"
-    )
+form.caption(f"El informe se enviará a {SOC_RECIPIENT_EMAIL}")
 submitted=form.form_submit_button("Analizar y Enviar",type="primary", key="submit")
 if submitted:
-    url = 'http://127.0.0.1:8000/analyze'
-    payload = {"request": ioc,
-                "request_type":ioc_type,
-                "recipient": recipient
-                }
+    try:
+        state = compiled_graph.invoke({
+            "request": ioc,
+            "request_type": ioc_type
+            })
 
-    result = requests.post(url, json=payload)
-    result.raise_for_status()
-    st.session_state["analysis_result"] = result.json()
+        # mismo mapeo que hacia /analyze antes de devolver el JSON
+        st.session_state["analysis_result"] = AnalysisResponse(
+            analysis=AlertAnalysis(
+                alert_classification=state["alert_classification"],
+                virus_total_evidence=state["virus_total_evidence"]
+            ),
+            treatment=AlertTreatment(
+                short_term_measures=state["short_term_measures"],
+                long_term_measures=state["long_term_measures"],
+                web_search_evidence=state["web_search_evidence"]
+            )
+        ).model_dump()
+
+    except Exception as e:
+        st.error(f"No se pudo completar el análisis: {e}")
 
 
 data = st.session_state.get("analysis_result")
