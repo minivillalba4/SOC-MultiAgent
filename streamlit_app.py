@@ -1,7 +1,6 @@
 import streamlit as st
 import hmac
 
-from src.config import SOC_RECIPIENT_EMAIL
 from src.schema import AlertAnalysis, AlertTreatment, AnalysisResponse
 from src.workflow import compiled_graph
 
@@ -57,13 +56,17 @@ ioc_type = form.selectbox(
     key="ioc_type"
 )
 ioc = form.text_input("Ioc",key="ioc")
-form.caption(f"El informe se enviará a {SOC_RECIPIENT_EMAIL}")
+recipient = form.text_input(
+        "Email del destinatario",
+        placeholder="usuario@empresa.com"
+    )
 submitted=form.form_submit_button("Analizar y Enviar",type="primary", key="submit")
 if submitted:
     try:
         state = compiled_graph.invoke({
             "request": ioc,
-            "request_type": ioc_type
+            "request_type": ioc_type,
+            "recipient": recipient
             })
 
         # mismo mapeo que hacia /analyze antes de devolver el JSON
